@@ -3,52 +3,52 @@
     "App Heroes": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "Research": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "Digitalbosses": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "Say Play": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "Insider": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "BRO agency": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "AI Tech": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "Press Aff com": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "Press Aff ru": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "Портал Chocopay": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "Личный кабинет Chocopay": {
       "ok": true,
@@ -63,7 +63,7 @@
     "Портал CPA Bro": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "Личный кабинет CPA Bro": {
       "ok": true,
@@ -73,17 +73,17 @@
     "l1l.pw линка": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "Кабинет Chocopay": {
       "ok": true,
       "statusCode": 200,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     },
     "Кабинет CPA Bro": {
       "ok": false,
       "statusCode": 403,
-      "checkedAt": "2026-11-28T16:28:32.711Z"
+      "checkedAt": "2026-11-29T04:12:51.909Z"
     }
   },
   "lastDailySummaryDate": "2026-11-28"
