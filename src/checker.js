@@ -24,28 +24,93 @@ function isNoiseHost(hostname) {
 }
 
 const HEAVY_RESOURCE_TYPES = new Set(["image", "media", "font"]);
+// Повторно через прокси не качаем: на вердикт влияют документ и XHR/fetch, не байты бандла.
+const REPLAY_RESOURCE_TYPES = new Set(["script", "stylesheet"]);
+
+function createStaticCache() {
+  return { entries: new Map(), pending: new Set() };
+}
+
+function headersForReplay(headers) {
+  const out = { ...headers };
+  // body() уже распакован, эти заголовки относятся к проводу.
+  delete out["content-encoding"];
+  delete out["content-length"];
+  delete out["transfer-encoding"];
+  return out;
+}
+
+function canStoreStatic(method, resourceType, headers, status) {
+  if (method !== "GET" || status !== 200) return false;
+  if (!REPLAY_RESOURCE_TYPES.has(resourceType)) return false;
+  const vary = String(headers.vary || "")
+    .toLowerCase()
+    .split(",")
+    .map((part) => part.trim());
+  // shortcut: без Vary: User-Agent один URL считаем одинаковым для десктопа и мобилы. Если появится разный JS/CSS на одном URL без Vary — не кэшировать такие ответы.
+  if (vary.includes("*") || vary.includes("user-agent")) return false;
+  if (String(headers["cache-control"] || "").toLowerCase().includes("no-store")) return false;
+  return true;
+}
+
+function rememberStatic(cache, response) {
+  const req = response.request();
+  const headers = response.headers();
+  if (!canStoreStatic(req.method(), req.resourceType(), headers, response.status())) return;
+  const url = response.url();
+  if (!/^https?:/i.test(url) || cache.entries.has(url)) return;
+  const job = response
+    .body()
+    .then((body) => {
+      if (!body || body.length === 0 || cache.entries.has(url)) return;
+      cache.entries.set(url, { status: 200, headers: headersForReplay(headers), body });
+    })
+    .catch(() => {});
+  cache.pending.add(job);
+  job.finally(() => cache.pending.delete(job));
+}
+
+async function flushStatic(cache) {
+  while (cache.pending.size) {
+    await Promise.allSettled([...cache.pending]);
+  }
+}
+
+function lookupStatic(cache, req) {
+  if (!cache || req.method() !== "GET" || !REPLAY_RESOURCE_TYPES.has(req.resourceType())) return null;
+  return cache.entries.get(req.url()) || null;
+}
 
 /**
  * Режет прокси-трафик: abort картинок/видео/шрифтов и запросов к трекерам.
- * Ставится на каждый прокси-контекст (десктоп, мобильный, перепроверка домена).
- * Документы, скрипты, стили и XHR не трогаются — по ним и идёт проверка.
+ * Скрипты и CSS, уже скачанные на десктопе, на следующих проходах отдаются из памяти.
+ * Документ и XHR/fetch всегда идут в сеть — по ним выносится вердикт.
  */
-async function applyTrafficSaving(context) {
+async function applyTrafficSaving(context, staticCache) {
   const { blockHeavyResources, blockTrackers } = config.check;
-  if (!blockHeavyResources && !blockTrackers) return;
-  await context.route(
-    () => true,
-    (route) => {
-      const req = route.request();
+  if (!blockHeavyResources && !blockTrackers && !staticCache) return;
+  await context.route(() => true, async (route) => {
+    const req = route.request();
+    try {
       if (blockHeavyResources && HEAVY_RESOURCE_TYPES.has(req.resourceType())) {
-        return route.abort("blockedbyclient");
+        return await route.abort("blockedbyclient");
       }
       if (blockTrackers && isNoiseHost(hostnameOf(req.url()))) {
-        return route.abort("blockedbyclient");
+        return await route.abort("blockedbyclient");
       }
-      return route.fallback();
+      const hit = lookupStatic(staticCache, req);
+      if (hit) {
+        return await route.fulfill({ status: hit.status, headers: hit.headers, body: hit.body });
+      }
+      return await route.fallback();
+    } catch {
+      try {
+        await route.fallback();
+      } catch {
+        // Запрос уже завершён или страница закрыта.
+      }
     }
-  );
+  });
 }
 
 // Ошибки, которые вызывает наша же блокировка, а не поломка сайта:
@@ -102,7 +167,7 @@ function buildRedirectChain(response) {
  * Контрольная перепроверка смены домена свежей прокси-сессией.
  * Увеличен таймаут для уменьшения ложных срабатываний.
  */
-async function verifyDomainChange(browser, url, expectedHost) {
+async function verifyDomainChange(browser, url, expectedHost, staticCache) {
   let context, page;
   try {
     context = await browser.newContext({
@@ -111,7 +176,7 @@ async function verifyDomainChange(browser, url, expectedHost) {
       userAgent: await getDesktopUserAgent(browser),
       locale: "de-DE",
     });
-    await applyTrafficSaving(context);
+    await applyTrafficSaving(context, staticCache);
     // Увеличиваем таймаут на 50%, чтобы избежать временных сбоев
     context.setDefaultTimeout(config.check.pageTimeoutMs * 1.5);
     page = await context.newPage();
@@ -134,7 +199,7 @@ async function verifyDomainChange(browser, url, expectedHost) {
  * Лёгкая повторная загрузка страницы с мобильным viewport.
  * Теперь учитывает параметры сайта (site) для гибкой настройки.
  */
-async function checkMobileViewport(browser, url, site = {}) {
+async function checkMobileViewport(browser, url, site = {}, staticCache) {
   let context, page;
   try {
     // Используем site.mobileTimeout, если задан, иначе 1.5 * глобальный таймаут (для запаса)
@@ -149,7 +214,7 @@ async function checkMobileViewport(browser, url, site = {}) {
       hasTouch: true,
       locale: "de-DE",
     });
-    await applyTrafficSaving(context);
+    await applyTrafficSaving(context, staticCache);
     context.setDefaultTimeout(timeout);
     page = await context.newPage();
 
@@ -352,10 +417,12 @@ async function checkSite(browser, site) {
       viewport: { width: 1366, height: 768 },
       locale: "de-DE",
     });
-    await applyTrafficSaving(context);
+    const staticCache = createStaticCache();
+    await applyTrafficSaving(context, staticCache);
     context.setDefaultTimeout(config.check.pageTimeoutMs);
 
     page = await context.newPage();
+    page.on("response", (res) => rememberStatic(staticCache, res));
 
     // Ловим ответы на CSS/JS
     const staticIssues = [];
@@ -447,7 +514,8 @@ async function checkSite(browser, site) {
         result.warnings.push(`Длинная цепочка редиректов: ${redirectCount} переходов`);
       }
       if (startHost && endHost && startHost !== endHost && !site.allowDomainChange) {
-        const verification = await verifyDomainChange(browser, url, startHost);
+        await flushStatic(staticCache);
+        const verification = await verifyDomainChange(browser, url, startHost, staticCache);
         if (verification.changed) {
           result.warnings.push(
             `Редирект на другой домен: ${startHost} → ${endHost} (подтверждено повторной проверкой)`
@@ -558,7 +626,8 @@ async function checkSite(browser, site) {
 
     // --- Мобильный viewport (передаём site для гибких настроек) ---
     if (config.check.mobileCheckEnabled && site.mobileCheck !== false) {
-      const mobile = await checkMobileViewport(browser, url, site);
+      await flushStatic(staticCache);
+      const mobile = await checkMobileViewport(browser, url, site, staticCache);
       result.mobile = mobile;
       if (!mobile.ok) {
         result.warnings.push(`Мобильная версия: ${mobile.error}`);
@@ -602,4 +671,4 @@ async function checkSiteWithRetries(browser, site) {
   return lastResult;
 }
 
-module.exports = { checkSite, checkSiteWithRetries, normalizeUrl };
+module.exports = { checkSite, checkSiteWithRetries, normalizeUrl, canStoreStatic, headersForReplay };

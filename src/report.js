@@ -20,7 +20,7 @@ function nowStr() {
 // группу, автоматически уходят в группу "Другое" в конце отчёта.
 const GROUP_DEFINITIONS = [
   { title: "CPA Bro", members: ["Портал CPA Bro", "Кабинет CPA Bro", "l1l.pw линка"] },
-  { title: "Chocopay", members: ["Портал Chocopay", "Кабинет Chocopay"] },
+  { title: "Chocopay", members: ["Портал Chocopay", "Кабинет Chocopay", "Приложение Chocopay"] },
   { title: "Press Aff", members: ["Press Aff com", "Press Aff ru"] },
   { title: "App Heroes", members: ["App Heroes"] },
   { title: "Say Play", members: ["Say Play"] },
