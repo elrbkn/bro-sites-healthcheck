@@ -17,6 +17,7 @@ module.exports = [
   { name: "Кабинет Chocopay", url: "cabinet.chocopay.io", expectedText: ["Почта", "Пароль"], allowDomainChange: true, ignoreConsoleErrors: ["401", "api.chocopay.io"], mobileTimeout: 60000 },
   { name: "Приложение Chocopay", url: "https://app-web.chocopay.io/welcome", expectedText: ["Добро пожаловать в сервис виртуальных карт Chocopay!", "Войти", "Зарегистрироваться"], mobileTimeout: 60000 },
   { name: "Портал CPA Bro", url: "cpabro.vip", expectedText: ["CPA BRO", "LOG IN"], mobileTimeout: 60000 },
-  { name: "Кабинет CPA Bro", url: "cabinet.h1m1.space", expectedText: ["cpabro.vip", "Войти"], minContentLength: 10, mobileMinContentLength: 10, mobileExpectedSelector: 'input[type="password"]' },
+  // Кабинет CPA Bro: только корпоративный VPN, с прокси DE проверка ложно падает.
+  // { name: "Кабинет CPA Bro", url: "https://cabinet.h1m1.space", expectedText: ["cpabro.vip", "Войти"], minContentLength: 10, mobileMinContentLength: 10, mobileExpectedSelector: 'input[type="password"]' },
   { name: "l1l.pw линка", url: "https://l1l.pw/1kr5f6r", allowDomainChange: true },
 ];
